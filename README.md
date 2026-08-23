@@ -7,19 +7,16 @@
 ## 标准命令
 
 ```bash
-export GO_BIN=/opt/homebrew/bin/go
-export GOVERSION=1.26.3
-
-CGO_ENABLED=0 GOTOOLCHAIN=local "$GO_BIN" build ./...
-CGO_ENABLED=0 GOTOOLCHAIN=local "$GO_BIN" vet   ./...
-CGO_ENABLED=0 GOTOOLCHAIN=local "$GO_BIN" test  ./...
-"$GO_BIN" run ./cmd/forceenv --smoke-test --db smoke.db
+CGO_ENABLED=0 GOTOOLCHAIN=local go build ./...
+CGO_ENABLED=0 GOTOOLCHAIN=local go vet   ./...
+CGO_ENABLED=0 GOTOOLCHAIN=local go test  ./...
+GOTOOLCHAIN=local go run ./cmd/forceenv --smoke-test --db smoke.db
 ```
 
 ## 启动服务
 
 ```bash
-"$GO_BIN" run ./cmd/forceenv --addr :8080 --db forceenv.db
+GOTOOLCHAIN=local go run ./cmd/forceenv --addr :8080 --db forceenv.db
 ```
 
 ## 核心闭环

@@ -42,4 +42,4 @@ SQLite（modernc.org/sqlite v1.52.0，纯 Go，CGO_ENABLED=0 可离线构建）�
 ## Docker 双架构
 
 - 构建：`bash build_benzhi_docker.sh forceenv linux/amd64|linux/arm64`
-- 验证：`docker run --rm forceenv:latest`（默认 CMD `--smoke-test`，退出码 0 即通过）
+- 启动容器 shell：`docker run --rm -it forceenv:latest`
