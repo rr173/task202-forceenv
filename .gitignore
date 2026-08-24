@@ -1,0 +1,4 @@
+# 运行时产物（SQLite 数据库文件不入库）
+*.db
+smoke.db
+forceenv.db
