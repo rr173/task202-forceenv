@@ -25,11 +25,14 @@ func (s *TrajectoryService) Create(robotID, name, digest string, dof int) (*mode
 	if _, err := s.robotStore.Get(robotID); err != nil {
 		return nil, err
 	}
-	if existing, err := s.store.FindByDigest(digest); err == nil {
-		if existing.Status == model.TrajectoryArchived {
-			return existing, nil // 幂等命中
+	if digest != "" {
+		if existing, err := s.store.FindByDigest(digest); err == nil {
+			// 未封存轨迹可幂等复用：相同摘要返回既有记录。
+			if existing.Status != model.TrajectoryArchived {
+				return existing, nil
+			}
+			// 已封存：派生新验证版本，落到下方新建分支。
 		}
-		// 已封存：派生新版本
 	}
 	now := time.Now().UTC()
 	t := &model.Trajectory{
