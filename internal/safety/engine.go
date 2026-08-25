@@ -63,14 +63,14 @@ func (e *Engine) Run(points []model.TrajectoryPoint, samples []model.ForceSample
 		if !ok {
 			continue
 		}
-		// 1) 关节限位
+		// 1) 关节限位（关节以零为索引）
 		for ji := range joints {
 			if over, actual, limit := e.Checker.JointLimit(ji, joints[ji]); over {
 				violations = append(violations, model.Violation{
 					Seq:        seq,
 					T:          t,
 					Type:       model.ViolationJointLimit,
-					JointIndex: ji + 1,
+					JointIndex: ji,
 					Expected:   limit,
 					Actual:     actual,
 					Detail:     fmt.Sprintf("joint %d angle %.4f rad exceeds limit", ji, actual),
@@ -96,42 +96,45 @@ func (e *Engine) Run(points []model.TrajectoryPoint, samples []model.ForceSample
 				}
 			}
 		}
-		// 3) 力阈值 + 急停窗口
+		// 3) 力阈值 + 急停窗口（非关节违规：joint_index 哨兵 -1）
 		if fz, ok := aligner.ForceAt(t); ok {
 			if e.Checker.ForceLimit(fz) {
 				overDur := aligner.ForceOverLimitDuration(t, e.Checker.EstopWindowSec, e.Checker.MaxForceZ)
 				if e.Checker.EstopViolated(overDur) {
 					violations = append(violations, model.Violation{
-						Seq:      seq,
-						T:        t,
-						Type:     model.ViolationEstopWindow,
-						Expected: e.Checker.MaxForceZ,
-						Actual:   fz,
-						Detail:   fmt.Sprintf("Fz %.2f N over limit for %.2f s (window %.2f s)", fz, overDur, e.Checker.EstopWindowSec),
+						Seq:        seq,
+						T:          t,
+						Type:       model.ViolationEstopWindow,
+						JointIndex: -1,
+						Expected:   e.Checker.MaxForceZ,
+						Actual:     fz,
+						Detail:     fmt.Sprintf("Fz %.2f N over limit for %.2f s (window %.2f s)", fz, overDur, e.Checker.EstopWindowSec),
 					})
 				} else {
 					violations = append(violations, model.Violation{
-						Seq:      seq,
-						T:        t,
-						Type:     model.ViolationForceLimit,
-						Expected: e.Checker.MaxForceZ,
-						Actual:   fz,
-						Detail:   fmt.Sprintf("Fz %.2f N exceeds threshold", fz),
+						Seq:        seq,
+						T:          t,
+						Type:       model.ViolationForceLimit,
+						JointIndex: -1,
+						Expected:   e.Checker.MaxForceZ,
+						Actual:     fz,
+						Detail:     fmt.Sprintf("Fz %.2f N exceeds threshold", fz),
 					})
 				}
 				seq++
 			}
 		}
-		// 4) 碰撞
+		// 4) 碰撞（非关节违规：joint_index 哨兵 -1）
 		if e.Collision != nil {
 			if pen, bodyName, depth := e.Collision.Check(joints); pen {
 				violations = append(violations, model.Violation{
-					Seq:      seq,
-					T:        t,
-					Type:     model.ViolationCollision,
-					BodyName: bodyName,
-					Actual:   depth,
-					Detail:   fmt.Sprintf("tool penetrates forbidden body %q by %.4f m", bodyName, depth),
+					Seq:        seq,
+					T:          t,
+					Type:       model.ViolationCollision,
+					JointIndex: -1,
+					BodyName:   bodyName,
+					Actual:     depth,
+					Detail:     fmt.Sprintf("tool penetrates forbidden body %q by %.4f m", bodyName, depth),
 				})
 				seq++
 			}

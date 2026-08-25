@@ -39,6 +39,7 @@ type Violation struct {
 	Seq           int          `json:"seq"`
 	T             float64      `json:"t_sec"`
 	Type          ViolationType `json:"type"`
+	// JointIndex 以零为索引；-1 表示非关节违规（碰撞/力/急停）。
 	JointIndex    int          `json:"joint_index,omitempty"`
 	Expected      float64      `json:"expected,omitempty"`
 	Actual        float64      `json:"actual,omitempty"`

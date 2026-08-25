@@ -41,13 +41,14 @@ func FirstViolation(vs []model.Violation) *model.Violation {
 }
 
 // Describe 描述一条违规（含上下文信息），用于证据导出。
+// joint_index 以零为索引；-1 哨兵表示非关节违规，不打印关节号。
 func Describe(v model.Violation) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "t=%.3fs %s", v.T, Summarize(v.Type))
 	if v.BodyName != "" {
 		fmt.Fprintf(&b, " body=%s", v.BodyName)
 	}
-	if v.JointIndex > 1 {
+	if v.JointIndex >= 0 {
 		fmt.Fprintf(&b, " joint=%d", v.JointIndex)
 	}
 	if v.Detail != "" {

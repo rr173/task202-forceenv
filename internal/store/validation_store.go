@@ -58,6 +58,7 @@ func (s *ValidationStore) FinishRun(r *model.ValidationRun) error {
 }
 
 // AddViolations 批量插入违规证据。
+// joint_index 以零为索引（与验证结果一致）；-1 表示非关节违规，与库表 DEFAULT -1 对齐。
 func (s *ValidationStore) AddViolations(runID int, vs []model.Violation) error {
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -65,19 +66,15 @@ func (s *ValidationStore) AddViolations(runID int, vs []model.Violation) error {
 	}
 	defer func() { _ = tx.Rollback() }()
 	for _, v := range vs {
-		ji := -1
-		if v.JointIndex >= 0 {
-			ji = v.JointIndex + 1
-		}
 		if _, err := tx.Exec(`INSERT INTO violations (run_id, seq, t, vtype, joint_index, expected, actual, body_name, detail) VALUES (?,?,?,?,?,?,?,?,?)`,
-			runID, v.Seq, v.T, string(v.Type), ji, v.Expected, v.Actual, v.BodyName, v.Detail); err != nil {
+			runID, v.Seq, v.T, string(v.Type), v.JointIndex, v.Expected, v.Actual, v.BodyName, v.Detail); err != nil {
 			return err
 		}
 	}
 	return tx.Commit()
 }
 
-// Violations 读取某运行的违规列表（按时间升序）。
+// Violations 读取某运行的违规列表（按时间升序）。joint_index 原样回填（零索引）。
 func (s *ValidationStore) Violations(runID int) ([]model.Violation, error) {
 	rows, err := s.db.Query(`SELECT id, run_id, seq, t, vtype, joint_index, expected, actual, body_name, detail FROM violations WHERE run_id=? ORDER BY t ASC, seq ASC`, runID)
 	if err != nil {
