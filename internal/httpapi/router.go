@@ -89,7 +89,7 @@ func writeErr(w http.ResponseWriter, err error) {
 		errors.Is(err, model.ErrAlreadyArchived):
 		status = http.StatusConflict
 	case errors.Is(err, model.ErrInvalidArgument), errors.Is(err, model.ErrDofMismatch),
-		errors.Is(err, model.ErrTimeRegression),
+		errors.Is(err, model.ErrTimeRegression), errors.Is(err, model.ErrUnknownUnit),
 		errors.Is(err, model.ErrEmptyTrajectory):
 		status = http.StatusUnprocessableEntity
 	case errors.Is(err, model.ErrPublishedModify), errors.Is(err, model.ErrRobotInactive),
