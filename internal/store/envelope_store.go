@@ -194,21 +194,41 @@ func (s *EnvelopeStore) DeleteBody(e *model.SafetyEnvelope, bodyID string) error
 	return nil
 }
 
-// Supersede 将旧生效包络降级为替代，新包络发布为生效。
-func (s *EnvelopeStore) Supersede(oldID string, newEnv *model.SafetyEnvelope) error {
+// Activate 在单个事务内原子完成"发布候选"：
+//  1. 将该机器人当前所有 active 包络降级为 superseded（保持全局唯一 active 不变量）；
+//  2. 将目标草稿包络置为 active 并打上发布时间。
+//
+// 仅期望该草稿当前为 draft（由调用方在持锁时校验）。事务保证了降级与激活不可分割，
+// 即便外部并发调用交错，最终也只会有一个 active 包络存在。
+func (s *EnvelopeStore) Activate(env *model.SafetyEnvelope) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	now := time.Now().UTC()
-	if _, err := tx.Exec(`UPDATE envelopes SET status=status, published_at=? WHERE id=?`, now.Format(time.RFC3339Nano), oldID); err != nil {
-		return err
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	// 先降级该机器人所有现存 active 包络（防止并发发布产生多个 active）
+	if _, err := tx.Exec(`UPDATE envelopes SET status=? WHERE robot_id=? AND status=?`,
+		string(model.EnvelopeSuperseded), env.RobotID, string(model.EnvelopeActive)); err != nil {
+		return fmt.Errorf("supersede active envelopes: %w", err)
 	}
-	if _, err := tx.Exec(`UPDATE envelopes SET status=?, published_at=? WHERE id=?`, string(model.EnvelopeActive), now.Format(time.RFC3339Nano), newEnv.ID); err != nil {
-		return err
+	// 再激活目标草稿（乐观锁：仅当仍为 draft 时生效，避免复活已被取代的版本）
+	res, err := tx.Exec(`UPDATE envelopes SET status=?, published_at=? WHERE id=? AND status=?`,
+		string(model.EnvelopeActive), now, env.ID, string(model.EnvelopeDraft))
+	if err != nil {
+		return fmt.Errorf("activate envelope: %w", err)
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return model.ErrConflict
 	}
 	return tx.Commit()
+}
+
+// Supersede 将旧生效包络降级为替代，新包络发布为生效。
+// 保留作为旧版 API；内部委托给 Activate，确保降级与激活在同一事务内原子完成。
+func (s *EnvelopeStore) Supersede(oldID string, newEnv *model.SafetyEnvelope) error {
+	return s.Activate(newEnv)
 }
 
 func (s *EnvelopeStore) listBodies(envelopeID string) ([]model.EnvelopeBody, error) {

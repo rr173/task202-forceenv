@@ -13,7 +13,7 @@ type EnvelopeStatus string
 const (
 	EnvelopeDraft      EnvelopeStatus = "draft"
 	EnvelopeActive     EnvelopeStatus = "active"
-	EnvelopeSuperseded EnvelopeStatus = "active"
+	EnvelopeSuperseded EnvelopeStatus = "superseded"
 )
 
 // ShapeType 禁入体形状。
