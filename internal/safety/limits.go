@@ -45,8 +45,9 @@ func (c *Checker) JointSpeed(speed float64) bool {
 }
 
 // ForceLimit 检查末端力是否超阈值。
+// 力恰好等于最大允许力时仍属于允许范围，仅严格超过阈值才算违规。
 func (c *Checker) ForceLimit(fz float64) bool {
-	return fz >= c.MaxForceZ
+	return fz > c.MaxForceZ
 }
 
 // EstopViolated 判断急停窗口：Fz 超阈值且持续超限时长 ≥ 窗口。

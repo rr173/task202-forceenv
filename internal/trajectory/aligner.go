@@ -83,6 +83,7 @@ func (a *Aligner) ForceWindowMax(t, window float64) (float64, bool) {
 // ForceOverLimitDuration 统计 [t-window, t] 窗口内 Fz 超过阈值的累计时长。
 // 语义：从窗口内第一个超限采样到最后一个超限采样的时间跨度
 // （要求采样足够密，保守估计连续超限时长）。
+// 注意：力恰好等于阈值不算超限，仅严格超过阈值计入累计时长。
 func (a *Aligner) ForceOverLimitDuration(t, window, limit float64) float64 {
 	if len(a.Samples) == 0 {
 		return 0
@@ -96,7 +97,7 @@ func (a *Aligner) ForceOverLimitDuration(t, window, limit float64) float64 {
 		if s.T > t+1e-9 {
 			break
 		}
-		if s.FZ >= limit {
+		if s.FZ > limit {
 			overTs = append(overTs, s.T)
 		}
 	}

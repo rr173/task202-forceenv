@@ -97,8 +97,9 @@ func (e *Engine) Run(points []model.TrajectoryPoint, samples []model.ForceSample
 			}
 		}
 		// 3) 力阈值 + 急停窗口
+		// 力恰好等于最大允许力仍属允许范围；只有严格超过阈值才进入判定。
 		if fz, ok := aligner.ForceAt(t); ok {
-			if e.Checker.ForceLimit(fz) || fz == e.Checker.MaxForceZ {
+			if e.Checker.ForceLimit(fz) {
 				overDur := aligner.ForceOverLimitDuration(t, e.Checker.EstopWindowSec, e.Checker.MaxForceZ)
 				if e.Checker.EstopViolated(overDur) {
 					violations = append(violations, model.Violation{
