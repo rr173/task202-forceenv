@@ -23,11 +23,16 @@ func NewKinematics(links []float64, tool model.Vec3) *Kinematics {
 
 // Forward 由关节角向量计算工具尖端在世界坐标系中的位置。
 // 返回 (尖端位置, 末端连杆原点位置)。
+//
+// 关节角向量必须与连杆数等长；不足时按 0 弧度补齐以避免越界，
+// 由上层（碰撞检测等）负责稳定拒绝此类不合法输入而非崩溃。
 func (k *Kinematics) Forward(joints []float64) (model.Vec3, model.Vec3) {
 	acc := 0.0
 	x, y := 0.0, 0.0
 	for i, ln := range k.LinkLengths {
-		acc += joints[i+1]
+		if i < len(joints) {
+			acc += joints[i]
+		}
 		x += ln * math.Cos(acc)
 		y += ln * math.Sin(acc)
 	}
