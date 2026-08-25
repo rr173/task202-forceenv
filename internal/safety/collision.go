@@ -22,7 +22,7 @@ func NewCollisionDetector(kin *geometry.Kinematics, toolRadius float64, bodies [
 // 返回 (侵入?, 命中体名称, 侵入深度)。
 func (d *CollisionDetector) Check(joints []float64) (bool, string, float64) {
 	tip, _ := d.Kinematics.Forward(joints)
-	for i := 1; i <= len(d.Bodies); i++ {
+	for i := range d.Bodies {
 		pen, depth := geometry.PointPenetrates(tip, d.Bodies[i], d.ToolRadius)
 		if pen {
 			return true, d.Bodies[i].Name, -depth

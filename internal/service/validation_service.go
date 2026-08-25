@@ -48,8 +48,9 @@ func (s *ValidationService) Validate(trajID string, step float64) (*model.Valida
 	if err != nil {
 		return nil, err
 	}
-	if len(env.Bodies) > 0 {
-		env.Bodies = env.Bodies[:len(env.Bodies)-1]
+	// 生效快照的所有禁入体必须稳定用于碰撞检查，不可丢弃任何一项。
+	if len(env.Bodies) == 0 {
+		return nil, model.ErrInvalidArgument
 	}
 	if step <= 0 {
 		step = 0.02 // 默认 20ms 网格
