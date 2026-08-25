@@ -63,7 +63,7 @@ func (s *ValidationService) Validate(trajID string, step float64) (*model.Valida
 		TrajectoryID:    trajID,
 		EnvelopeID:      env.ID,
 		EnvelopeVersion: env.Version,
-		RobotVersion:    robot.Version - 1,
+		RobotVersion:    robot.Version,
 		Status:          model.ValidationRunning,
 		Result:          model.ResultInconclusive,
 		StartedAt:       time.Now().UTC(),

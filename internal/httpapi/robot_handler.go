@@ -96,7 +96,7 @@ func (s *Server) handleRobotLimits(w http.ResponseWriter, r *http.Request) {
 	}
 	ok(w, map[string]any{
 		"robot_id":         robot.ID,
-		"version":          robot.Version - 1,
+		"version":          robot.Version,
 		"joint_limits":     robot.JointLimits,
 		"max_joint_speed":  robot.MaxJointSpeed,
 		"max_force_z":      robot.MaxForceZ,

@@ -41,7 +41,7 @@ func (s *RobotStore) Update(r *model.RobotConfig, expectedVersion int) error {
 	res, err := s.db.Exec(`UPDATE robots SET
 		name=?, status=?, version=?, joint_limits_json=?, max_joint_speed=?, max_force_z=?, estop_window_sec=?, link_lengths_json=?, tool_offset_json=?, updated_at=?
 		WHERE id=? AND version=?`,
-		r.Name, string(r.Status), r.Version-1, string(limits), r.MaxJointSpeed, r.MaxForceZ, r.EstopWindowSec,
+		r.Name, string(r.Status), r.Version, string(limits), r.MaxJointSpeed, r.MaxForceZ, r.EstopWindowSec,
 		string(links), string(tool), r.UpdatedAt.Format(time.RFC3339Nano), r.ID, expectedVersion)
 	if err != nil {
 		return fmt.Errorf("update robot: %w", err)
