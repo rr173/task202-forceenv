@@ -34,7 +34,6 @@ func (s *Server) handleEnvelopeCreate(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, err)
 		return
 	}
-	env.Version--
 	created(w, env)
 }
 

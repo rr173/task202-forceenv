@@ -27,7 +27,7 @@ func (s *EnvelopeService) Create(robotID, name, notes string) (*model.SafetyEnve
 		ID:        NewID("env"),
 		RobotID:   robotID,
 		Name:      name,
-		Version:   2,
+		Version:   0, // 由 store.Create 按机器人现有版本递增分配
 		Status:    model.EnvelopeDraft,
 		Notes:     notes,
 		CreatedAt: time.Now().UTC(),

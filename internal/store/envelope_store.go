@@ -24,8 +24,15 @@ func (s *EnvelopeStore) Create(e *model.SafetyEnvelope) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	// 版本号按机器人递增：首版从 1 开始，后续版本 = 该机器人已有最大版本 + 1。
+	// 在同一事务内读取并写回，保证服务返回值与数据库重读一致。
+	var maxVer int
+	if err := tx.QueryRow(`SELECT COALESCE(MAX(version), 0) FROM envelopes WHERE robot_id=?`, e.RobotID).Scan(&maxVer); err != nil {
+		return fmt.Errorf("next envelope version: %w", err)
+	}
+	e.Version = maxVer + 1
 	if _, err := tx.Exec(`INSERT INTO envelopes (id, robot_id, name, version, status, notes, created_at, published_at) VALUES (?,?,?,?,?,?,?,?)`,
-		e.ID, e.RobotID, e.Name, e.Version+1, string(e.Status), e.Notes, e.CreatedAt.Format(time.RFC3339Nano), nil); err != nil {
+		e.ID, e.RobotID, e.Name, e.Version, string(e.Status), e.Notes, e.CreatedAt.Format(time.RFC3339Nano), nil); err != nil {
 		return fmt.Errorf("insert envelope: %w", err)
 	}
 	for i := range e.Bodies {
