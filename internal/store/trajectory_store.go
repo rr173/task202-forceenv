@@ -93,20 +93,27 @@ func (s *TrajectoryStore) SetDigest(trajID, digest string) error {
 }
 
 // AddPoints 批量插入轨迹点并返回最新计数。
+// 点序号在事务内按已存最大序号连续递增分配，保证多次分批追加同一轨迹时
+// 数据库中点序号连续、稳定且保持上传顺序（不会因新批次而重新计算）。
 func (s *TrajectoryStore) AddPoints(trajID string, pts []model.TrajectoryPoint) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	base, err := nextSeq(tx, "trajectory_points", trajID)
+	if err != nil {
+		return err
+	}
 	stmt, err := tx.Prepare(`INSERT INTO trajectory_points (trajectory_id, seq, t, joints_json) VALUES (?,?,?,?)`)
 	if err != nil {
 		return err
 	}
 	defer stmt.Close()
-	for _, p := range pts {
+	for i, p := range pts {
 		j, _ := json.Marshal(p.Joints)
-		if _, err := stmt.Exec(trajID, p.Seq+1, p.T, string(j)); err != nil {
+		seq := base + i + 1 // 1-based，连续递增
+		if _, err := stmt.Exec(trajID, seq, p.T, string(j)); err != nil {
 			return fmt.Errorf("insert point: %w", err)
 		}
 	}
@@ -114,23 +121,40 @@ func (s *TrajectoryStore) AddPoints(trajID string, pts []model.TrajectoryPoint) 
 }
 
 // AddSamples 批量插入力采样。
+// 采样序号同样按已存最大序号连续递增分配，语义与 AddPoints 一致。
 func (s *TrajectoryStore) AddSamples(trajID string, smp []model.ForceSample) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	base, err := nextSeq(tx, "force_samples", trajID)
+	if err != nil {
+		return err
+	}
 	stmt, err := tx.Prepare(`INSERT INTO force_samples (trajectory_id, seq, t, fx, fy, fz, unit) VALUES (?,?,?,?,?,?,?)`)
 	if err != nil {
 		return err
 	}
 	defer stmt.Close()
-	for _, sm := range smp {
-		if _, err := stmt.Exec(trajID, sm.Seq, sm.T, sm.FX, sm.FY, sm.FZ, sm.Unit); err != nil {
+	for i, sm := range smp {
+		seq := base + i + 1
+		if _, err := stmt.Exec(trajID, seq, sm.T, sm.FX, sm.FY, sm.FZ, sm.Unit); err != nil {
 			return fmt.Errorf("insert sample: %w", err)
 		}
 	}
 	return tx.Commit()
+}
+
+// nextSeq 返回某轨迹在某点/采样表中当前的最大序号（无行则 0）。
+// 在插入事务内调用，保证序号分配与写入原子、连续。
+func nextSeq(tx *sql.Tx, table, trajID string) (int, error) {
+	var maxSeq int
+	row := tx.QueryRow(`SELECT COALESCE(MAX(seq), 0) FROM `+table+` WHERE trajectory_id=?`, trajID)
+	if err := row.Scan(&maxSeq); err != nil {
+		return 0, fmt.Errorf("scan max seq for %s: %w", table, err)
+	}
+	return maxSeq, nil
 }
 
 // Points 读取轨迹全部点（按时间升序）。

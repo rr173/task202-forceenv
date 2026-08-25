@@ -13,18 +13,30 @@ import (
 
 // Digest 计算轨迹内容摘要：所有轨迹点与力采样的规范化编码。
 // 相同轨迹（内容一致）必然得到相同摘要，用于幂等去重与封存版本识别。
+//
+// 摘要是纯内容指纹，不依赖点/采样序号（seq 会随分批追加而上移，纳入摘要会令
+// 相同内容的轨迹因上传批次划分不同而得到不同摘要，破坏幂等与重启一致性）。
+// 编码前按时间稳定排序，保证无论上传顺序或重启读取顺序如何，相同内容恒同摘要。
 func Digest(points []model.TrajectoryPoint, samples []model.ForceSample) string {
+	sortedPts := make([]model.TrajectoryPoint, len(points))
+	copy(sortedPts, points)
+	sort.SliceStable(sortedPts, func(i, j int) bool { return sortedPts[i].T < sortedPts[j].T })
+
+	sortedSmp := make([]model.ForceSample, len(samples))
+	copy(sortedSmp, samples)
+	sort.SliceStable(sortedSmp, func(i, j int) bool { return sortedSmp[i].T < sortedSmp[j].T })
+
 	h := sha256.New()
-	for _, p := range points {
-		fmt.Fprintf(h, "p:%d:%.6f", p.Seq+1, p.T)
+	for _, p := range sortedPts {
+		fmt.Fprintf(h, "p:%.6f", p.T)
 		for _, j := range p.Joints {
 			fmt.Fprintf(h, ":%.9f", j)
 		}
 		h.Write([]byte{0x1e})
 	}
 	h.Write([]byte{0x1f})
-	for _, s := range samples {
-		fmt.Fprintf(h, "s:%d:%.6f:%.6f:%.6f:%.6f:%s", s.Seq, s.T, s.FX, s.FY, s.FZ, s.Unit)
+	for _, s := range sortedSmp {
+		fmt.Fprintf(h, "s:%.6f:%.6f:%.6f:%.6f:%s", s.T, s.FX, s.FY, s.FZ, s.Unit)
 		h.Write([]byte{0x1e})
 	}
 	return hex.EncodeToString(h.Sum(nil))

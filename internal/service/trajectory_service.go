@@ -70,8 +70,8 @@ func (s *TrajectoryService) AddPoints(trajID string, pts []model.TrajectoryPoint
 			return nil, err
 		}
 		pts[i].TrajectoryID = trajID
-		pts[i].Seq = i + 1
 	}
+	// 点序号由仓储按已存最大序号在事务内连续递增分配，保持上传顺序、分批追加稳定连续。
 	if err := s.store.AddPoints(trajID, pts); err != nil {
 		return nil, err
 	}
@@ -95,8 +95,8 @@ func (s *TrajectoryService) AddSamples(trajID string, smp []model.ForceSample) (
 			return nil, err
 		}
 		smp[i].TrajectoryID = trajID
-		smp[i].Seq = i
 	}
+	// 采样序号同样由仓储在事务内按已存最大序号连续递增分配。
 	if err := s.store.AddSamples(trajID, smp); err != nil {
 		return nil, err
 	}
